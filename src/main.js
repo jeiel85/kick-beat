@@ -7,7 +7,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { AudioEngine } from './audio/engine.js';
-import { analyzeBeats } from './audio/beatDetect.js';
+import { analyzeBeats, canScaleBpm } from './audio/beatDetect.js';
 import { STAGES, stageById } from './levels/levels.js';
 import { parseLevel, validateLevel } from './levels/parse.js';
 import { generateStage } from './levels/generate.js';
@@ -229,8 +229,9 @@ app.adjustCustomBpm = (k) => {
   const c = app.custom;
   if (!c) return;
   const a = c.analysis;
+  // 범위 밖 배수는 커스텀 화면에서 버튼이 꺼져 있다
+  if (!canScaleBpm(a.bpm, k)) return;
   const bpm = a.bpm * k;
-  if (bpm < 50 || bpm > 260) return;
   const period = 60 / bpm;
   const beats = Math.floor((a.duration - a.offset) / period);
   c.analysis = { ...a, bpm: Math.round(bpm * 100) / 100, offset: a.offset % period, loopStart: a.offset % period, loopEnd: (a.offset % period) + beats * period };

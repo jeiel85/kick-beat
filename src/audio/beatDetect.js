@@ -5,6 +5,15 @@ const HOP_SEC = 0.01;
 const FOLD_BINS = 96;
 export const BPM_MIN = 75;
 export const BPM_MAX = 200;
+// 분석 뒤 사용자가 ÷2/×2로 고를 수 있는 BPM 범위. 분석 범위(BPM_MIN~BPM_MAX)를 한 번 접거나 펼 수 있을 만큼.
+export const CUSTOM_BPM_MIN = 50;
+export const CUSTOM_BPM_MAX = 260;
+
+/** 커스텀 곡 BPM에 배수 k(0.5·2)를 곱해도 허용 범위 안인지 */
+export function canScaleBpm(bpm, k) {
+  const v = bpm * k;
+  return v >= CUSTOM_BPM_MIN && v <= CUSTOM_BPM_MAX;
+}
 
 function lowpassEnergy(samples, sampleRate, hop) {
   // 160Hz 1극 저역 통과 2단 → 킥 드럼 대역 에너지
