@@ -4,9 +4,15 @@ import { STAGES } from '../levels/levels.js';
 import { formatTime } from '../game/scoring.js';
 import { SNEAKERS, isUnlocked } from '../game/sneakers.js';
 import { totalStars } from '../save.js';
+import { CUSTOM_BPM_MAX, CUSTOM_BPM_MIN, canScaleBpm } from '../audio/beatDetect.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const stars = (arr) => arr.map((s) => `<span class="star ${s ? 'on' : ''}">★</span>`).join('');
+/** ÷2/×2 버튼. 결과가 허용 범위 밖이면 눌러도 아무 일이 없으므로 끈다 */
+const bpmButton = (bpm, k, label) =>
+  canScaleBpm(bpm, k)
+    ? `<button data-act="bpm-mul" data-k="${k}">${label}</button>`
+    : `<button data-act="bpm-mul" data-k="${k}" disabled title="${(bpm * k).toFixed(0)} BPM은 범위(${CUSTOM_BPM_MIN}~${CUSTOM_BPM_MAX}) 밖입니다">${label}</button>`;
 const clock = (sec) => {
   const t = Math.round(sec);
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
@@ -125,8 +131,10 @@ export class Menus {
                     <p class="fine">BPM 하나로 곡 전체를 판정하므로 중간에 템포가 바뀌거나 흔들리는 곡은 따라가지 못합니다. ÷2/×2로는 고쳐지지 않습니다.</p>`
                   : ''
               }
-              <div class="row"><button data-act="bpm-mul" data-k="0.5">BPM ÷2</button><button data-act="bpm-mul" data-k="2">BPM ×2</button></div>
-              <p class="fine">박이 어긋나 들리면 BPM을 절반/두 배로 바꿔 보세요. 너무 느린 곡은 두 배가 더 신납니다.</p>
+              <div class="row">${bpmButton(a.bpm, 0.5, 'BPM ÷2')}${bpmButton(a.bpm, 2, 'BPM ×2')}</div>
+              <p class="fine">박이 어긋나 들리면 BPM을 절반/두 배로 바꿔 보세요. 너무 느린 곡은 두 배가 더 신납니다.${
+                canScaleBpm(a.bpm, 0.5) && canScaleBpm(a.bpm, 2) ? '' : ` BPM은 ${CUSTOM_BPM_MIN}~${CUSTOM_BPM_MAX} 사이에서만 고를 수 있어 범위를 벗어나는 쪽 버튼은 꺼져 있습니다.`
+              }</p>
             </div>
             <button class="big" data-act="custom-go">이 곡으로 출격</button>`
           : ''

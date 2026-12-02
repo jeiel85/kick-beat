@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BeatClock, judge } from '../src/audio/beatClock.js';
-import { analyzeBeats } from '../src/audio/beatDetect.js';
+import { analyzeBeats, canScaleBpm } from '../src/audio/beatDetect.js';
 import { mulberry32 } from '../src/levels/rng.js';
 
 describe('BeatClock', () => {
@@ -145,5 +145,14 @@ describe('analyzeBeats', () => {
 
   it('너무 짧은 곡은 거부한다', () => {
     expect(() => analyzeBeats(new Float32Array(22050 * 3), 22050)).toThrow();
+  });
+});
+
+describe('canScaleBpm', () => {
+  it('÷2/×2 결과가 50~260 BPM 안일 때만 허용한다', () => {
+    expect(canScaleBpm(130, 2)).toBe(true); // 260 경계 포함
+    expect(canScaleBpm(140, 2)).toBe(false);
+    expect(canScaleBpm(100, 0.5)).toBe(true); // 50 경계 포함
+    expect(canScaleBpm(98, 0.5)).toBe(false);
   });
 });
