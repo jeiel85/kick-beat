@@ -259,6 +259,11 @@ app.restart = () => {
 
 app.resume = () => {
   if (!app.session) return;
+  // 그래픽이 돌아오기 전에는 보이지 않는 채로 판이 흘러가지 않게 한다
+  if (app.glLost) {
+    hud.toast('그래픽이 돌아오면 이어서 할 수 있습니다');
+    return;
+  }
   menus.show(null);
   hud.show(true);
   app.state = 'playing';
@@ -441,6 +446,19 @@ canvas.addEventListener('click', () => {
   }
   if (!input.locked) input.requestLock().catch(() => {});
 });
+// GPU 리셋·절전 복귀로 WebGL 컨텍스트를 잃으면 three.js가 복원을 기다리는 동안 화면이 검게 남는다.
+// 그동안 판이 보이지 않는 채로 흘러가지 않게 멈추고 알린다. 복원되면 three.js가 다시 그리므로 안내만 거둔다(#1).
+const glLostNote = document.getElementById('gl-lost');
+canvas.addEventListener('webglcontextlost', () => {
+  app.glLost = true;
+  if (app.state === 'playing') pause();
+  glLostNote.hidden = false;
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  app.glLost = false;
+  glLostNote.hidden = true;
+});
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (app.state === 'playing') pause();

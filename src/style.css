@@ -743,3 +743,28 @@ table.controls td:first-child {
 .screen-fatal p {
   margin: 0;
 }
+
+/* WebGL 컨텍스트를 잃은 동안의 안내(#1). 메뉴 위에 떠서 일시정지 화면과 함께 보인다. */
+#gl-lost {
+  position: fixed;
+  bottom: 16px;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  z-index: 50;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border: 1px solid var(--pink);
+  border-radius: 10px;
+  background: rgba(10, 6, 18, 0.92);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  word-break: keep-all;
+}
+#gl-lost[hidden] {
+  display: none;
+}
+
