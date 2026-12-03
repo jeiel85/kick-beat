@@ -139,7 +139,15 @@ function sessionCtx() {
   return { scene, camera, vm, audio, input, settings: save.settings, sneaker: sneakerById(save.sneaker), hud, fx };
 }
 
+// 그래픽 연결이 끊긴 동안에는 판을 새로 시작하지 않는다(보이지 않는 채로 흘러가므로). 시작 경로마다 맨 앞에서 확인한다.
+function glBlocked() {
+  if (!app.glLost) return false;
+  hud.toast('그래픽이 돌아오면 이어서 할 수 있습니다');
+  return true;
+}
+
 function launch(cur) {
+  if (glBlocked()) return;
   if (app.session) app.session.dispose();
   fx.reset();
   // 죽음·불릿타임 중 재시작해도 음악의 저역 필터가 남지 않게(세션이 바뀌면 필터를 해제할 주체가 없다)
@@ -172,6 +180,7 @@ function ensureMusic(cur) {
 }
 
 app.startCampaign = (id) => {
+  if (glBlocked()) return;
   const stage = stageById(id);
   if (!stage) return;
   const level = parseLevel(stage);
@@ -181,6 +190,7 @@ app.startCampaign = (id) => {
 };
 
 app.startRandom = (seed, bpm) => {
+  if (glBlocked()) return;
   const energies = Array.from({ length: 6 + (seed % 3) }, (_, i) => 0.35 + 0.65 * Math.abs(Math.sin(seed * 0.37 + i * 1.3)));
   const def = generateStage({ seed, bpm, energies, id: `random-${seed}-${bpm}`, name: `랜덤 레이드 #${seed}` });
   const level = parseLevel(def);
@@ -240,6 +250,7 @@ app.adjustCustomBpm = (k) => {
 };
 
 app.startCustom = () => {
+  if (glBlocked()) return;
   const c = app.custom;
   if (!c) return;
   const a = c.analysis;
@@ -259,6 +270,8 @@ app.restart = () => {
 
 app.resume = () => {
   if (!app.session) return;
+  // 그래픽이 돌아오기 전에는 보이지 않는 채로 판이 흘러가지 않게 한다
+  if (glBlocked()) return;
   menus.show(null);
   hud.show(true);
   app.state = 'playing';
@@ -441,6 +454,19 @@ canvas.addEventListener('click', () => {
   }
   if (!input.locked) input.requestLock().catch(() => {});
 });
+// GPU 리셋·절전 복귀로 WebGL 컨텍스트를 잃으면 three.js가 복원을 기다리는 동안 화면이 검게 남는다.
+// 그동안 판이 보이지 않는 채로 흘러가지 않게 멈추고 알린다. 복원되면 three.js가 다시 그리므로 안내만 거둔다(#1).
+const glLostNote = document.getElementById('gl-lost');
+canvas.addEventListener('webglcontextlost', () => {
+  app.glLost = true;
+  if (app.state === 'playing') pause();
+  glLostNote.hidden = false;
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  app.glLost = false;
+  glLostNote.hidden = true;
+});
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (app.state === 'playing') pause();
